@@ -730,7 +730,7 @@ class BodyCoreService : Service() {
                     // and the service belongs on the main thread. Handle this
                     // before card answers or either brain can consume it.
                     ui.post { exitByVoice() }
-                } else {
+                } else if (!QuickCommands.run(this, text)) {
                     submitUserTurn(text, "voice")
                 }
             },
