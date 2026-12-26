@@ -181,6 +181,46 @@ object QuickMessage {
         main.postDelayed({ look(s, c, want, text, left - 1) }, 2000)
     }
 
+    private class Syl(var c: String, var v: String, var inherent: Boolean = false, var tail: String = "")
+
+    private fun hinglish(s: String) = s.split(" ").joinToString(" ") { roman(it) }
+
+    private fun roman(w: String): String {
+        val fixed = mapOf("में" to "mein", "हाय" to "hi", "हूँ" to "hoon", "हूं" to "hoon",
+            "नहीं" to "nahi", "क्या" to "kya", "स्कूल" to "school", "यह" to "yeh", "वह" to "woh")
+        fixed[w]?.let { return it }
+        val cons = "क:k ख:kh ग:g घ:gh ङ:n च:ch छ:chh ज:j झ:jh ञ:n ट:t ठ:th ड:d ढ:dh ण:n त:t थ:th द:d ध:dh न:n प:p फ:ph ब:b भ:bh म:m य:y र:r ल:l व:v श:sh ष:sh स:s ह:h"
+            .split(" ").associate { it[0] to it.substringAfter(":") }
+        val matra = "ा:a ि:i ी:i ु:u ू:oo े:e ै:ai ो:o ौ:au ृ:ri ॉ:o ॅ:e".split(" ")
+            .associate { it[0] to it.substringAfter(":") }
+        val vowel = "अ:a आ:aa इ:i ई:i उ:u ऊ:oo ए:e ऐ:ai ओ:o औ:au ऑ:o".split(" ")
+            .associate { it[0] to it.substringAfter(":") }
+        val l = mutableListOf<Syl>()
+        for (ch in w) {
+            val last = l.lastOrNull()
+            when {
+                ch in cons -> l.add(Syl(cons.getValue(ch), "a", true))
+                ch in vowel -> l.add(Syl("", vowel.getValue(ch)))
+                ch in matra && last != null -> { last.v = matra.getValue(ch); last.inherent = false }
+                ch == '्' && last != null -> { last.v = ""; last.inherent = false }
+                (ch == 'ं' || ch == 'ँ') && last != null -> last.tail = "n"
+                ch == '़' && last != null -> { if (last.c == "j") last.c = "z"; if (last.c == "ph") last.c = "f" }
+                else -> l.add(Syl(ch.toString(), ""))
+            }
+        }
+        for (i in l.indices.reversed()) {
+            val x = l[i]
+            if (i == 0 || !x.inherent || x.tail != "") continue
+            val next = l.getOrNull(i + 1)
+            if (next == null || (l[i - 1].v != "" && next.c != "" && next.v != "")) x.v = ""
+        }
+        return l.indices.joinToString("") {
+            val x = l[it]
+            val v = if (x.v == "a" && !x.inherent && it < l.size - 1 && x.c != "") "aa" else x.v
+            x.c + v + x.tail
+        }
+    }
+
     private fun write(s: AccessibilityService, c: Context, who: String, text: String, left: Int) {
         val box = screen(s).firstOrNull {
             val h = "${it.hintText ?: ""} ${it.text ?: ""}".lowercase()
@@ -192,9 +232,9 @@ object QuickMessage {
             return
         }
         val args = Bundle()
-        args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, hinglish(text))
         if (box.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
-            pending = text
+            pending = hinglish(text)
             askedAt = System.currentTimeMillis()
             say(c, "$who को भेजूँ? हाँ बोलें")
         }
