@@ -68,6 +68,7 @@ object QuickCommands {
             return true
         }
 
+        if (QuickMessage.handle(service, context, heard, t)) return true
         val global = when {
             m("(पीछे|वापस|बेक|back)( जाओ| आओ| चलो)?$end") -> AccessibilityService.GLOBAL_ACTION_BACK
             m("(होम|home|बाहर)( पर| स्क्रीन)?( जाओ| निकलो| चलो)?$end") -> AccessibilityService.GLOBAL_ACTION_HOME
