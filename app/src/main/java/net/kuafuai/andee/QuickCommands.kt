@@ -39,6 +39,7 @@ object QuickCommands {
     fun run(context: Context, heard: String): Boolean {
         val service = ScreenBodyService.get() ?: return false
         val t = clean(heard)
+        if (Care.handle(context, t)) return true
         fun m(p: String) = Regex(p).matches(t)
         val end = "( करो| कर दो| करें)?"
 

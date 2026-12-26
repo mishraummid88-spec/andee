@@ -124,6 +124,8 @@
         </intent>
     </queries>
 
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <application
         android:name=".AndeeApp"
         android:allowBackup="false"
