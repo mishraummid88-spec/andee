@@ -87,6 +87,7 @@ object QuickCommands {
             return true
         }
 
+        if (QuickSettings.open(context, t)) return true
         val open = Regex("(.+?) (को )?(ओपन करो|ओपन कर दो|खोलो|खोल दो|ओपन)").matchEntire(t)
         if (open != null) return openApp(context, open.groupValues[1])
 
