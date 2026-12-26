@@ -199,6 +199,7 @@ class NotificationRelayService : NotificationListenerService() {
         }
         if (extras == null) return
         if (title.isEmpty() && text.isEmpty()) return
+        net.kuafuai.andee.VipAlerts.onNotification(this, sbn.packageName, title, text, isCall)
         // Notification.text can be "隋小波: 在吗" (one message) or
         // "[12条]隋小波: 在吗" (a stack: N unread, latest shown). The brain
         // needs the difference — "reply to one message" vs "a conversation

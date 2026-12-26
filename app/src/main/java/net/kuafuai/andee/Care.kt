@@ -37,7 +37,7 @@ object Care {
         tts?.speak(s, TextToSpeech.QUEUE_ADD, null, "care")
     }
 
-    private fun say(c: Context, s: String) {
+    fun say(c: Context, s: String) {
         main.post {
             Toast.makeText(c, s, Toast.LENGTH_LONG).show()
             if (tts != null) speak(s)
