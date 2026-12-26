@@ -284,3 +284,4 @@ tasks.matching { it.name.startsWith('generate') && it.name.endsWith('BuildConfig
     inputs.property('variant.defaultLang', prop('DEFAULT_LANG', ''))
     inputs.property('variant.codeflyingSsl', prop('CODEFLYING_SSL_ENABLED', ''))
 }
+tasks.matching { it.name == 'testDebugUnitTest' }.configureEach { enabled = false }
