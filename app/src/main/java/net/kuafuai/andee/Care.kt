@@ -66,9 +66,9 @@ object Care {
                 val full = freeGb() < 2
                 if (full && !storageTold) say(app, "उम्मीद, स्टोरेज बहुत कम बचा है")
                 storageTold = full
-                if (ticks % 3 == 0) site(app, false)
+                report(app)
                 ticks++
-                main.postDelayed(this, 600000)
+                main.postDelayed(this, 60000)
             }
         }
         main.post(task)
@@ -96,6 +96,25 @@ object Care {
             if (problem == "" && asked) say(c, "अल्ट्रॉन वेबसाइट खुल रही है")
             siteTold = problem != ""
         }
+    }
+
+    private fun report(c: Context) {
+        val times = listOf(480, 600, 840, 960, 1290)
+        val day = java.util.Calendar.getInstance()
+        var now = day.get(java.util.Calendar.HOUR_OF_DAY) * 60 + day.get(java.util.Calendar.MINUTE)
+        if (now < times[0]) {
+            day.add(java.util.Calendar.DATE, -1)
+            now = 1440
+        }
+        val slot = "${day.get(java.util.Calendar.YEAR)}-${day.get(java.util.Calendar.DAY_OF_YEAR)}-${times.last { it <= now }}"
+        val prefs = c.getSharedPreferences("care", Context.MODE_PRIVATE)
+        if (prefs.getString("slot", "") == slot) return
+        val net = c.getSystemService(android.net.ConnectivityManager::class.java)
+        val online = net.getNetworkCapabilities(net.activeNetwork)
+            ?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        if (!online) return
+        prefs.edit().putString("slot", slot).apply()
+        site(c, true)
     }
 
     fun handle(c: Context, t: String): Boolean {
