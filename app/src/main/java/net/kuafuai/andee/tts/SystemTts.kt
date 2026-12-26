@@ -102,11 +102,7 @@ class SystemTts(
             // data" is fatal; "not supported" is left to the synthesis itself
             // to prove, so a fallback engine whose default is Chinese is not
             // wrongly gated out.
-            val lang = if (VoiceConfig.uiLanguage(context) == VoiceConfig.LANG_EN) {
-                Locale.US
-            } else {
-                Locale.SIMPLIFIED_CHINESE
-            }
+            val lang = Locale("hi", "IN")
             val langResult = engine.setLanguage(lang)
             if (langResult == TextToSpeech.LANG_MISSING_DATA) {
                 Log.w(TAG, "engine has no data for $lang")

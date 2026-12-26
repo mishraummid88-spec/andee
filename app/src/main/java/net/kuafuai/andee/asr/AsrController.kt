@@ -127,13 +127,16 @@ class AsrController(
     @Volatile
     private var turnSilenceMs = 3000L
 
-    fun isActive(): Boolean = audio.isStreaming()
+    fun isActive(): Boolean = audio.isStreaming() || systemLive
+
+    @Volatile
+    private var systemLive = false
 
     /** Called from the UI thread when the user taps the ball. */
     fun toggle(userInitiated: Boolean = true) {
         executor.execute {
             try {
-                if (audio.isStreaming()) stopImpl() else startImpl(userInitiated)
+                if (isActive()) stopImpl() else startImpl(userInitiated)
             } catch (t: Throwable) {
                 Log.e(TAG, "toggle failed", t)
                 runCatching { stopImpl() }
@@ -151,7 +154,7 @@ class AsrController(
     fun startPushToTalk() {
         executor.execute {
             try {
-                if (!audio.isStreaming()) startImpl(userInitiated = true, pushToTalk = true)
+                if (!isActive()) startImpl(userInitiated = true, pushToTalk = true)
             } catch (t: Throwable) {
                 Log.e(TAG, "push-to-talk start failed", t)
                 runCatching { stopImpl() }
@@ -202,7 +205,7 @@ class AsrController(
         // still catch the tail of whatever was playing. A phone call takes the
         // floor back: end the turn rather than transcribe one side of a call.
         regrabs = 0
-        focus.acquire(onLost = { stop() }, decide = ::lossEndsTurn)
+        if (cfg.voiceProvider != "system") focus.acquire(onLost = { stop() }, decide = ::lossEndsTurn)
 
         val listener = object : AsrEngine.Listener {
             override fun onReady() {
@@ -262,6 +265,7 @@ class AsrController(
         // is 火山 — see [VoiceConfig.voiceProvider] — so an unrecognised value
         // can only ever mean "keep doing what this device already did".
         val client: AsrEngine = when (cfg.voiceProvider) {
+            "system" -> AndroidAsr(context, listener)
             VoiceConfig.VOICE_GOOGLE -> GoogleAsr(cfg, listener)
             else -> HuoshanAsr(cfg, listener)
         }
@@ -294,6 +298,11 @@ class AsrController(
             FloatingWindowUi.SubtitleKind.PARTIAL,
         )
 
+        if (client is AndroidAsr) {
+            systemLive = true
+            client.start(16_000, 1)
+            return
+        }
         audio.startStreaming(sampleRate = 16_000, chunkMs = 100) { chunk ->
             // Logged rather than swallowed: a send that throws every time looks
             // from the outside exactly like a mic that produces nothing — the
@@ -426,6 +435,10 @@ class AsrController(
     private fun stopImpl(bySilence: Boolean = false) {
         silence.removeCallbacks(silenceWatchdog)
         val client = asr
+        if (systemLive) {
+            systemLive = false
+            runCatching { client?.endOfTurn(bySilence) }
+        }
         if (audio.isStreaming()) {
             audio.stopStreaming()
             runCatching { client?.endOfTurn(bySilence) }

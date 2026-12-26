@@ -118,6 +118,12 @@
          See device/SelfCheck.batteryFix. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
     <application
         android:name=".AndeeApp"
         android:allowBackup="false"

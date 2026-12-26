@@ -514,6 +514,8 @@ object VoiceConfig {
          */
         fun voiceProvider(context: Context): String {
             if (brainMode(context) == BRAIN_CODEFLYING) return VOICE_HUOSHAN
+            if (context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getString("speak_provider", "") == VOICE_SYSTEM) return VOICE_SYSTEM
             val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getString("voice_provider", "").orEmpty().trim().lowercase()
             return when (saved) {
