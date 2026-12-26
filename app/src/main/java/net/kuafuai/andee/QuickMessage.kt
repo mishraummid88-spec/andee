@@ -96,9 +96,16 @@ object QuickMessage {
                 if (t == "नहीं" || t == "मत भेजो") return true
             }
         }
-        val m = Regex("^(.+?) (को|के पास) (मैसेज करो|मैसेज कर दो|भेजो|भेज दो)[ :,]+(कि )?(.+)$")
-            .find(heard.trim()) ?: return false
-        val name = m.groupValues[1].replace(Regex("^(हे )?(अल्ट्रॉन|अल्ट्रोन)[ ,]*"), "")
+        val said = heard.trim().trimEnd('।', '.', '?', '!')
+            .replace(Regex("^.*?(इंस्टाग्राम|इंस्टा) (खोलो|खोल के|खोलकर|खोल कर)( और)? "), "")
+        val verb = "(मैसेज करो|मैसेज कर दो|मैसेज भेजो|भेजो|भेज दो)"
+        val first = Regex("^(.+?) (?:को|के पास) $verb[ :,]+(?:कि )?(.+)$").find(said)
+        val last = Regex("^(.+?) (?:को|के पास) (.+?) $verb$").find(said)
+        val who = first?.groupValues?.get(1) ?: last?.groupValues?.get(1) ?: return false
+        var body = first?.groupValues?.get(3) ?: last!!.groupValues[2]
+        if (body == "है") body = "हाय"
+        val name = who.replace(Regex("^(हे )?(अल्ट्रॉन|अल्ट्रोन)[ ,]*"), "")
+            .replace(Regex("^(मेरे )?(दोस्त|फ्रेंड) "), "")
         val want = sound(name)
         if (want.isEmpty()) return false
         try {
@@ -110,7 +117,7 @@ object QuickMessage {
         }
         queries = makeQueries(name)
         searched = false
-        main.postDelayed({ look(s, c, want, m.groupValues[5], 8) }, 3000)
+        main.postDelayed({ look(s, c, want, body, 8) }, 3000)
         return true
     }
 
