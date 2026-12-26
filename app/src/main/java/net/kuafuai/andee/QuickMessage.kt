@@ -15,6 +15,19 @@ object QuickMessage {
     private val main = Handler(Looper.getMainLooper())
     private var pending: String? = null
     private var askedAt = 0L
+    private var queries: List<String> = emptyList()
+    private var searched = false
+
+    private fun makeQueries(name: String): List<String> {
+        val tr = Transliterator.getInstance("Any-Latin; Latin-ASCII")
+        val words = name.split(" ").filter { it.isNotBlank() }.map { w ->
+            val r = tr.transliterate(w.replace("श", "स्ह").replace("ष", "स्ह")
+                .replace('ं', 'न')).lowercase()
+            if (w.last() in 'क'..'ह') r.removeSuffix("a") else r
+        }
+        val short = words.sortedByDescending { it.length }.map { it.take(4) }
+        return (listOf(words.joinToString(" ")) + short).distinct()
+    }
     private var choices: List<String> = emptyList()
     private var choiceText = ""
     private var choiceAt = 0L
@@ -95,6 +108,8 @@ object QuickMessage {
             say(c, "Instagram नहीं खुला")
             return true
         }
+        queries = makeQueries(name)
+        searched = false
         main.postDelayed({ look(s, c, want, m.groupValues[5], 8) }, 3000)
         return true
     }
@@ -123,7 +138,7 @@ object QuickMessage {
 
     private fun look(s: AccessibilityService, c: Context, want: List<String>, text: String, left: Int) {
         val nodes = screen(s)
-        val hits = nodes.filter {
+        val hits = if (!searched) emptyList() else nodes.filter {
             val l = label(it)
             it.isVisibleToUser && !it.isEditable && l.length < 40 && sound(l).let { w -> want.all { x -> w.any { it.startsWith(x) } } }
         }
@@ -144,9 +159,19 @@ object QuickMessage {
             say(c, "यह नाम DM में नहीं मिला")
             return
         }
-        nodes.firstOrNull { it.isScrollable && it.className?.contains("RecyclerView") == true }
-            ?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
-        main.postDelayed({ look(s, c, want, text, left - 1) }, 1200)
+        val box = nodes.firstOrNull { it.isEditable && it.isVisibleToUser }
+        if (box == null) {
+            click(nodes.firstOrNull {
+                val l = label(it).lowercase()
+                it.isVisibleToUser && (l.startsWith("search") || l.startsWith("खोज"))
+            })
+        } else if (queries.isNotEmpty()) {
+            val args = Bundle()
+            args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, queries[0])
+            searched = box.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+            queries = queries.drop(1)
+        }
+        main.postDelayed({ look(s, c, want, text, left - 1) }, 2000)
     }
 
     private fun write(s: AccessibilityService, c: Context, who: String, text: String, left: Int) {
