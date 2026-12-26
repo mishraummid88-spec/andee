@@ -15,9 +15,26 @@ object QuickMessage {
     private val main = Handler(Looper.getMainLooper())
     private var pending: String? = null
     private var askedAt = 0L
+    private var choices: List<String> = emptyList()
+    private var choiceText = ""
+    private var choiceAt = 0L
+    private var tts: android.speech.tts.TextToSpeech? = null
+
+    private fun speak(s: String) {
+        tts?.speak(s, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "q")
+    }
 
     private fun say(c: Context, s: String) {
-        main.post { Toast.makeText(c, s, Toast.LENGTH_LONG).show() }
+        main.post {
+            Toast.makeText(c, s, Toast.LENGTH_LONG).show()
+            if (tts != null) speak(s)
+            else tts = android.speech.tts.TextToSpeech(c.applicationContext) {
+                if (it == android.speech.tts.TextToSpeech.SUCCESS) {
+                    tts?.language = java.util.Locale("hi", "IN")
+                    speak(s)
+                }
+            }
+        }
     }
 
     private fun sound(s: String): List<String> {
@@ -30,6 +47,31 @@ object QuickMessage {
     }
 
     fun handle(s: AccessibilityService, c: Context, heard: String, t: String): Boolean {
+        if (choices.isNotEmpty()) {
+            val list = choices
+            choices = emptyList()
+            if (System.currentTimeMillis() - choiceAt < 60000) {
+                if (t == "नहीं" || t == "मत भेजो") return true
+                val i = when {
+                    t.startsWith("पहल") -> 0
+                    t.startsWith("दूसर") -> 1
+                    t.startsWith("तीसर") -> 2
+                    else -> -1
+                }
+                val w = sound(t)
+                val pick = list.getOrNull(i) ?: list.singleOrNull {
+                    w.isNotEmpty() && sound(it).containsAll(w)
+                }
+                if (pick != null) {
+                    val node = screen(s).firstOrNull {
+                        it.isVisibleToUser && !it.isEditable && label(it) == pick
+                    }
+                    if (click(node)) main.postDelayed({ write(s, c, pick, choiceText, 6) }, 2000)
+                    else say(c, "Chat नहीं खुली")
+                    return true
+                }
+            }
+        }
         val msg = pending
         if (msg != null) {
             pending = null
@@ -87,7 +129,11 @@ object QuickMessage {
         }
         val names = hits.map { label(it) }.distinct()
         if (names.size > 1) {
-            say(c, "कई नाम मिले: ${names.joinToString()}। पूरा नाम बोलें")
+            choices = names
+            choiceText = text
+            choiceAt = System.currentTimeMillis()
+            val list = names.mapIndexed { i, n -> "${i + 1}, $n" }.joinToString("। ")
+            say(c, "${names.size} नाम मिले। $list। किसके पास भेजूँ?")
             return
         }
         if (names.size == 1 && click(hits[0])) {
