@@ -125,7 +125,7 @@ object QuickMessage {
         val nodes = screen(s)
         val hits = nodes.filter {
             val l = label(it)
-            it.isVisibleToUser && !it.isEditable && l.length < 40 && sound(l).containsAll(want)
+            it.isVisibleToUser && !it.isEditable && l.length < 40 && sound(l).let { w -> want.all { x -> w.any { it.startsWith(x) } } }
         }
         val names = hits.map { label(it) }.distinct()
         if (names.size > 1) {
